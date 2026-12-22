@@ -1,0 +1,257 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated workspace owner profile and preferences",
+      "type": "object",
+      "properties": {
+        "displayName": { "type": "string" },
+        "email": { "type": "string" },
+        "institution": { "type": "string" },
+        "department": { "type": "string" },
+        "workspaceMode": { "type": "string", "enum": ["ADMIN", "FACULTY", "STUDENT"] },
+        "sidebarCollapsed": { "type": "boolean" },
+        "reducedMotion": { "type": "boolean" },
+        "emailNotifications": { "type": "boolean" },
+        "attendanceAlerts": { "type": "boolean" },
+        "examReminders": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" }
+      },
+      "required": ["displayName", "institution", "workspaceMode", "createdAt", "updatedAt"]
+    },
+    "Department": {
+      "title": "Department",
+      "description": "Academic department record",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string" },
+        "name": { "type": "string" },
+        "hodName": { "type": "string" },
+        "description": { "type": "string" },
+        "studentCapacity": { "type": "integer" },
+        "establishedYear": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" }
+      },
+      "required": ["code", "name", "hodName", "studentCapacity", "establishedYear", "createdAt", "updatedAt"]
+    },
+    "Course": {
+      "title": "Course",
+      "description": "Degree program/course record",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string" },
+        "name": { "type": "string" },
+        "departmentCode": { "type": "string" },
+        "durationYears": { "type": "integer" },
+        "totalSemesters": { "type": "integer" },
+        "degreeType": { "type": "string" },
+        "credits": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" }
+      },
+      "required": ["code", "name", "departmentCode", "durationYears", "totalSemesters", "createdAt", "updatedAt"]
+    },
+    "Subject": {
+      "title": "Subject",
+      "description": "Academic subject within a course and semester",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string" },
+        "name": { "type": "string" },
+        "departmentCode": { "type": "string" },
+        "courseCode": { "type": "string" },
+        "semester": { "type": "integer" },
+        "credits": { "type": "integer" },
+        "subjectType": { "type": "string", "enum": ["CORE", "ELECTIVE", "LAB"] },
+        "createdAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" }
+      },
+      "required": ["code", "name", "departmentCode", "courseCode", "semester", "credits", "subjectType", "createdAt", "updatedAt"]
+    },
+    "Student": {
+      "title": "Student",
+      "description": "Enrolled student record containing personal and academic details",
+      "type": "object",
+      "properties": {
+        "studentCode": { "type": "string" },
+        "fullName": { "type": "string" },
+        "email": { "type": "string" },
+        "phone": { "type": "string" },
+        "dateOfBirth": { "type": "string" },
+        "gender": { "type": "string" },
+        "address": { "type": "string" },
+        "departmentCode": { "type": "string" },
+        "courseCode": { "type": "string" },
+        "academicYear": { "type": "string" },
+        "semester": { "type": "integer" },
+        "registrationNumber": { "type": "string" },
+        "enrollmentDate": { "type": "string" },
+        "status": { "type": "string", "enum": ["ACTIVE", "INACTIVE", "GRADUATED", "SUSPENDED"] },
+        "gpa": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" }
+      },
+      "required": ["studentCode", "fullName", "email", "phone", "departmentCode", "courseCode", "academicYear", "semester", "registrationNumber", "enrollmentDate", "status", "createdAt", "updatedAt"]
+    },
+    "Faculty": {
+      "title": "Faculty",
+      "description": "Faculty member profile and assignments",
+      "type": "object",
+      "properties": {
+        "facultyCode": { "type": "string" },
+        "fullName": { "type": "string" },
+        "email": { "type": "string" },
+        "phone": { "type": "string" },
+        "designation": { "type": "string" },
+        "departmentCode": { "type": "string" },
+        "specialization": { "type": "string" },
+        "assignedSubjects": { "type": "string" },
+        "qualification": { "type": "string" },
+        "joiningDate": { "type": "string" },
+        "status": { "type": "string", "enum": ["ACTIVE", "ON_LEAVE", "INACTIVE"] },
+        "createdAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" }
+      },
+      "required": ["facultyCode", "fullName", "email", "designation", "departmentCode", "status", "createdAt", "updatedAt"]
+    },
+    "AttendanceRecord": {
+      "title": "AttendanceRecord",
+      "description": "Daily attendance entry for a student and subject",
+      "type": "object",
+      "properties": {
+        "studentId": { "type": "string" },
+        "studentCode": { "type": "string" },
+        "studentName": { "type": "string" },
+        "departmentCode": { "type": "string" },
+        "subjectCode": { "type": "string" },
+        "date": { "type": "string" },
+        "monthKey": { "type": "string" },
+        "status": { "type": "string", "enum": ["PRESENT", "ABSENT", "LATE", "EXCUSED"] },
+        "remarks": { "type": "string" },
+        "markedBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" }
+      },
+      "required": ["studentId", "studentCode", "studentName", "departmentCode", "subjectCode", "date", "monthKey", "status", "createdAt", "updatedAt"]
+    },
+    "Examination": {
+      "title": "Examination",
+      "description": "Scheduled or completed examination",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "courseCode": { "type": "string" },
+        "departmentCode": { "type": "string" },
+        "semester": { "type": "integer" },
+        "subjectCode": { "type": "string" },
+        "examDate": { "type": "string" },
+        "maxMarks": { "type": "integer" },
+        "passMarks": { "type": "integer" },
+        "examType": { "type": "string", "enum": ["MID_SEM", "END_SEM", "PRACTICAL", "QUIZ"] },
+        "status": { "type": "string", "enum": ["UPCOMING", "ONGOING", "COMPLETED"] },
+        "createdAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" }
+      },
+      "required": ["title", "courseCode", "departmentCode", "semester", "subjectCode", "examDate", "maxMarks", "passMarks", "examType", "status", "createdAt", "updatedAt"]
+    },
+    "MarkRecord": {
+      "title": "MarkRecord",
+      "description": "Student examination mark and computed grade",
+      "type": "object",
+      "properties": {
+        "examId": { "type": "string" },
+        "examTitle": { "type": "string" },
+        "studentId": { "type": "string" },
+        "studentCode": { "type": "string" },
+        "studentName": { "type": "string" },
+        "departmentCode": { "type": "string" },
+        "subjectCode": { "type": "string" },
+        "marksObtained": { "type": "number" },
+        "maxMarks": { "type": "integer" },
+        "grade": { "type": "string" },
+        "gradePoint": { "type": "number" },
+        "passed": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" }
+      },
+      "required": ["examId", "examTitle", "studentId", "studentCode", "studentName", "departmentCode", "subjectCode", "marksObtained", "maxMarks", "grade", "gradePoint", "passed", "createdAt", "updatedAt"]
+    },
+    "AppNotification": {
+      "title": "AppNotification",
+      "description": "Workspace notification item",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "message": { "type": "string" },
+        "category": { "type": "string", "enum": ["ACADEMIC", "ATTENDANCE", "EXAM", "SYSTEM"] },
+        "unread": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" }
+      },
+      "required": ["title", "message", "category", "unread", "createdAt", "updatedAt"]
+    },
+    "ActivityLog": {
+      "title": "ActivityLog",
+      "description": "Audit log of CRUD and management operations",
+      "type": "object",
+      "properties": {
+        "action": { "type": "string" },
+        "entityType": { "type": "string" },
+        "entityName": { "type": "string" },
+        "actorName": { "type": "string" },
+        "details": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" }
+      },
+      "required": ["action", "entityType", "entityName", "actorName", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Authenticated user profile and workspace preferences"
+    },
+    "/users/{userId}/departments/{departmentId}": {
+      "schema": { "$ref": "#/entities/Department" },
+      "description": "User-scoped academic departments"
+    },
+    "/users/{userId}/courses/{courseId}": {
+      "schema": { "$ref": "#/entities/Course" },
+      "description": "User-scoped courses"
+    },
+    "/users/{userId}/subjects/{subjectId}": {
+      "schema": { "$ref": "#/entities/Subject" },
+      "description": "User-scoped subjects"
+    },
+    "/users/{userId}/students/{studentId}": {
+      "schema": { "$ref": "#/entities/Student" },
+      "description": "User-scoped students"
+    },
+    "/users/{userId}/faculty/{facultyId}": {
+      "schema": { "$ref": "#/entities/Faculty" },
+      "description": "User-scoped faculty members"
+    },
+    "/users/{userId}/attendance/{attendanceId}": {
+      "schema": { "$ref": "#/entities/AttendanceRecord" },
+      "description": "User-scoped attendance records"
+    },
+    "/users/{userId}/examinations/{examId}": {
+      "schema": { "$ref": "#/entities/Examination" },
+      "description": "User-scoped examinations"
+    },
+    "/users/{userId}/marks/{markId}": {
+      "schema": { "$ref": "#/entities/MarkRecord" },
+      "description": "User-scoped exam marks and grades"
+    },
+    "/users/{userId}/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/AppNotification" },
+      "description": "User-scoped notifications"
+    },
+    "/users/{userId}/activity_logs/{logId}": {
+      "schema": { "$ref": "#/entities/ActivityLog" },
+      "description": "User-scoped audit activity logs"
+    }
+  }
+}

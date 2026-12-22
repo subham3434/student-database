@@ -1,0 +1,6 @@
+{
+  "name": "CampusSMS",
+  "description": "University Student Management System for Haldia Institute of Technology with student CRUD, academic management, attendance tracking, faculty directory, reports, and role-based access.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

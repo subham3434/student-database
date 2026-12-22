@@ -1,0 +1,355 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- GLOBAL HELPERS ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isBoundedString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isOptionalString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isOptionalBool(data, key) {
+      return !(key in data) || data[key] is bool;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    // --- VALIDATION BLUEPRINTS ---
+    function isValidUserProfile(data) {
+      return isBoundedString(data.displayName, 1, 120) &&
+             isOptionalString(data, 'email', 160) &&
+             isBoundedString(data.institution, 1, 160) &&
+             isOptionalString(data, 'department', 120) &&
+             data.workspaceMode in ['ADMIN', 'FACULTY', 'STUDENT'] &&
+             isOptionalBool(data, 'sidebarCollapsed') &&
+             isOptionalBool(data, 'reducedMotion') &&
+             isOptionalBool(data, 'emailNotifications') &&
+             isOptionalBool(data, 'attendanceAlerts') &&
+             isOptionalBool(data, 'examReminders') &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidDepartment(data) {
+      return isBoundedString(data.code, 1, 20) &&
+             isBoundedString(data.name, 1, 120) &&
+             isBoundedString(data.hodName, 1, 120) &&
+             isOptionalString(data, 'description', 500) &&
+             data.studentCapacity is int && data.studentCapacity >= 1 && data.studentCapacity <= 10000 &&
+             data.establishedYear is int && data.establishedYear >= 1900 && data.establishedYear <= 2100 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidCourse(data) {
+      return isBoundedString(data.code, 1, 24) &&
+             isBoundedString(data.name, 1, 140) &&
+             isBoundedString(data.departmentCode, 1, 20) &&
+             data.durationYears is int && data.durationYears >= 1 && data.durationYears <= 8 &&
+             data.totalSemesters is int && data.totalSemesters >= 1 && data.totalSemesters <= 16 &&
+             isOptionalString(data, 'degreeType', 40) &&
+             (!( 'credits' in data ) || (data.credits is int && data.credits >= 0 && data.credits <= 400)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidSubject(data) {
+      return isBoundedString(data.code, 1, 24) &&
+             isBoundedString(data.name, 1, 140) &&
+             isBoundedString(data.departmentCode, 1, 20) &&
+             isBoundedString(data.courseCode, 1, 24) &&
+             data.semester is int && data.semester >= 1 && data.semester <= 16 &&
+             data.credits is int && data.credits >= 1 && data.credits <= 20 &&
+             data.subjectType in ['CORE', 'ELECTIVE', 'LAB'] &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidStudent(data) {
+      return isBoundedString(data.studentCode, 1, 40) &&
+             isBoundedString(data.fullName, 1, 120) &&
+             isBoundedString(data.email, 3, 160) &&
+             isBoundedString(data.phone, 5, 30) &&
+             isOptionalString(data, 'dateOfBirth', 30) &&
+             isOptionalString(data, 'gender', 30) &&
+             isOptionalString(data, 'address', 400) &&
+             isBoundedString(data.departmentCode, 1, 20) &&
+             isBoundedString(data.courseCode, 1, 24) &&
+             isBoundedString(data.academicYear, 1, 20) &&
+             data.semester is int && data.semester >= 1 && data.semester <= 16 &&
+             isBoundedString(data.registrationNumber, 1, 60) &&
+             isBoundedString(data.enrollmentDate, 1, 30) &&
+             data.status in ['ACTIVE', 'INACTIVE', 'GRADUATED', 'SUSPENDED'] &&
+             (!('gpa' in data) || ((data.gpa is number) && data.gpa >= 0 && data.gpa <= 10)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidFaculty(data) {
+      return isBoundedString(data.facultyCode, 1, 40) &&
+             isBoundedString(data.fullName, 1, 120) &&
+             isBoundedString(data.email, 3, 160) &&
+             isOptionalString(data, 'phone', 30) &&
+             isBoundedString(data.designation, 1, 100) &&
+             isBoundedString(data.departmentCode, 1, 20) &&
+             isOptionalString(data, 'specialization', 200) &&
+             isOptionalString(data, 'assignedSubjects', 300) &&
+             isOptionalString(data, 'qualification', 120) &&
+             isOptionalString(data, 'joiningDate', 30) &&
+             data.status in ['ACTIVE', 'ON_LEAVE', 'INACTIVE'] &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAttendance(data) {
+      return isBoundedString(data.studentId, 1, 128) &&
+             isBoundedString(data.studentCode, 1, 40) &&
+             isBoundedString(data.studentName, 1, 120) &&
+             isBoundedString(data.departmentCode, 1, 20) &&
+             isBoundedString(data.subjectCode, 1, 24) &&
+             isBoundedString(data.date, 4, 20) &&
+             isBoundedString(data.monthKey, 4, 12) &&
+             data.status in ['PRESENT', 'ABSENT', 'LATE', 'EXCUSED'] &&
+             isOptionalString(data, 'remarks', 300) &&
+             isOptionalString(data, 'markedBy', 120) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidExamination(data) {
+      return isBoundedString(data.title, 1, 140) &&
+             isBoundedString(data.courseCode, 1, 24) &&
+             isBoundedString(data.departmentCode, 1, 20) &&
+             data.semester is int && data.semester >= 1 && data.semester <= 16 &&
+             isBoundedString(data.subjectCode, 1, 24) &&
+             isBoundedString(data.examDate, 4, 20) &&
+             data.maxMarks is int && data.maxMarks >= 1 && data.maxMarks <= 1000 &&
+             data.passMarks is int && data.passMarks >= 0 && data.passMarks <= data.maxMarks &&
+             data.examType in ['MID_SEM', 'END_SEM', 'PRACTICAL', 'QUIZ'] &&
+             data.status in ['UPCOMING', 'ONGOING', 'COMPLETED'] &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidMark(data) {
+      return isBoundedString(data.examId, 1, 128) &&
+             isBoundedString(data.examTitle, 1, 140) &&
+             isBoundedString(data.studentId, 1, 128) &&
+             isBoundedString(data.studentCode, 1, 40) &&
+             isBoundedString(data.studentName, 1, 120) &&
+             isBoundedString(data.departmentCode, 1, 20) &&
+             isBoundedString(data.subjectCode, 1, 24) &&
+             data.marksObtained is number && data.marksObtained >= 0 && data.marksObtained <= data.maxMarks &&
+             data.maxMarks is int && data.maxMarks >= 1 && data.maxMarks <= 1000 &&
+             isBoundedString(data.grade, 1, 5) &&
+             data.gradePoint is number && data.gradePoint >= 0 && data.gradePoint <= 10 &&
+             data.passed is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidNotification(data) {
+      return isBoundedString(data.title, 1, 140) &&
+             isBoundedString(data.message, 1, 500) &&
+             data.category in ['ACADEMIC', 'ATTENDANCE', 'EXAM', 'SYSTEM'] &&
+             data.unread is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidActivityLog(data) {
+      return isBoundedString(data.action, 1, 80) &&
+             isBoundedString(data.entityType, 1, 60) &&
+             isBoundedString(data.entityName, 1, 140) &&
+             isBoundedString(data.actorName, 1, 120) &&
+             isOptionalString(data, 'details', 400) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    // --- USER TENANT ROOT & SUBCOLLECTIONS ---
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidId(userId) &&
+        incoming().keys().hasAll(['displayName', 'institution', 'workspaceMode', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['displayName', 'email', 'institution', 'department', 'workspaceMode', 'sidebarCollapsed', 'reducedMotion', 'emailNotifications', 'attendanceAlerts', 'examReminders', 'createdAt', 'updatedAt']) &&
+        isValidUserProfile(incoming());
+      allow update: if isOwner(userId) && isValidId(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'institution', 'department', 'workspaceMode', 'sidebarCollapsed', 'reducedMotion', 'emailNotifications', 'attendanceAlerts', 'examReminders', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /departments/{departmentId} {
+        allow get: if isOwner(userId) && isValidId(departmentId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(departmentId) &&
+          incoming().keys().hasAll(['code', 'name', 'hodName', 'studentCapacity', 'establishedYear', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['code', 'name', 'hodName', 'description', 'studentCapacity', 'establishedYear', 'createdAt', 'updatedAt']) &&
+          isValidDepartment(incoming());
+        allow update: if isOwner(userId) && isValidId(departmentId) &&
+          isValidDepartment(incoming()) &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['code', 'name', 'hodName', 'description', 'studentCapacity', 'establishedYear', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(departmentId);
+      }
+
+      match /courses/{courseId} {
+        allow get: if isOwner(userId) && isValidId(courseId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(courseId) &&
+          incoming().keys().hasAll(['code', 'name', 'departmentCode', 'durationYears', 'totalSemesters', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['code', 'name', 'departmentCode', 'durationYears', 'totalSemesters', 'degreeType', 'credits', 'createdAt', 'updatedAt']) &&
+          isValidCourse(incoming());
+        allow update: if isOwner(userId) && isValidId(courseId) &&
+          isValidCourse(incoming()) &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['code', 'name', 'departmentCode', 'durationYears', 'totalSemesters', 'degreeType', 'credits', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(courseId);
+      }
+
+      match /subjects/{subjectId} {
+        allow get: if isOwner(userId) && isValidId(subjectId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(subjectId) &&
+          incoming().keys().hasAll(['code', 'name', 'departmentCode', 'courseCode', 'semester', 'credits', 'subjectType', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['code', 'name', 'departmentCode', 'courseCode', 'semester', 'credits', 'subjectType', 'createdAt', 'updatedAt']) &&
+          isValidSubject(incoming());
+        allow update: if isOwner(userId) && isValidId(subjectId) &&
+          isValidSubject(incoming()) &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['code', 'name', 'departmentCode', 'courseCode', 'semester', 'credits', 'subjectType', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(subjectId);
+      }
+
+      match /students/{studentId} {
+        allow get: if isOwner(userId) && isValidId(studentId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(studentId) &&
+          incoming().keys().hasAll(['studentCode', 'fullName', 'email', 'phone', 'departmentCode', 'courseCode', 'academicYear', 'semester', 'registrationNumber', 'enrollmentDate', 'status', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['studentCode', 'fullName', 'email', 'phone', 'dateOfBirth', 'gender', 'address', 'departmentCode', 'courseCode', 'academicYear', 'semester', 'registrationNumber', 'enrollmentDate', 'status', 'gpa', 'createdAt', 'updatedAt']) &&
+          isValidStudent(incoming());
+        allow update: if isOwner(userId) && isValidId(studentId) &&
+          isValidStudent(incoming()) &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['studentCode', 'fullName', 'email', 'phone', 'dateOfBirth', 'gender', 'address', 'departmentCode', 'courseCode', 'academicYear', 'semester', 'registrationNumber', 'enrollmentDate', 'status', 'gpa', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(studentId);
+      }
+
+      match /faculty/{facultyId} {
+        allow get: if isOwner(userId) && isValidId(facultyId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(facultyId) &&
+          incoming().keys().hasAll(['facultyCode', 'fullName', 'email', 'designation', 'departmentCode', 'status', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['facultyCode', 'fullName', 'email', 'phone', 'designation', 'departmentCode', 'specialization', 'assignedSubjects', 'qualification', 'joiningDate', 'status', 'createdAt', 'updatedAt']) &&
+          isValidFaculty(incoming());
+        allow update: if isOwner(userId) && isValidId(facultyId) &&
+          isValidFaculty(incoming()) &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['facultyCode', 'fullName', 'email', 'phone', 'designation', 'departmentCode', 'specialization', 'assignedSubjects', 'qualification', 'joiningDate', 'status', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(facultyId);
+      }
+
+      match /attendance/{attendanceId} {
+        allow get: if isOwner(userId) && isValidId(attendanceId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(attendanceId) &&
+          incoming().keys().hasAll(['studentId', 'studentCode', 'studentName', 'departmentCode', 'subjectCode', 'date', 'monthKey', 'status', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['studentId', 'studentCode', 'studentName', 'departmentCode', 'subjectCode', 'date', 'monthKey', 'status', 'remarks', 'markedBy', 'createdAt', 'updatedAt']) &&
+          isValidAttendance(incoming());
+        allow update: if isOwner(userId) && isValidId(attendanceId) &&
+          isValidAttendance(incoming()) &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['studentId', 'studentCode', 'studentName', 'departmentCode', 'subjectCode', 'date', 'monthKey', 'status', 'remarks', 'markedBy', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(attendanceId);
+      }
+
+      match /examinations/{examId} {
+        allow get: if isOwner(userId) && isValidId(examId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(examId) &&
+          incoming().keys().hasAll(['title', 'courseCode', 'departmentCode', 'semester', 'subjectCode', 'examDate', 'maxMarks', 'passMarks', 'examType', 'status', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['title', 'courseCode', 'departmentCode', 'semester', 'subjectCode', 'examDate', 'maxMarks', 'passMarks', 'examType', 'status', 'createdAt', 'updatedAt']) &&
+          isValidExamination(incoming());
+        allow update: if isOwner(userId) && isValidId(examId) &&
+          isValidExamination(incoming()) &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'courseCode', 'departmentCode', 'semester', 'subjectCode', 'examDate', 'maxMarks', 'passMarks', 'examType', 'status', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(examId);
+      }
+
+      match /marks/{markId} {
+        allow get: if isOwner(userId) && isValidId(markId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(markId) &&
+          incoming().keys().hasAll(['examId', 'examTitle', 'studentId', 'studentCode', 'studentName', 'departmentCode', 'subjectCode', 'marksObtained', 'maxMarks', 'grade', 'gradePoint', 'passed', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['examId', 'examTitle', 'studentId', 'studentCode', 'studentName', 'departmentCode', 'subjectCode', 'marksObtained', 'maxMarks', 'grade', 'gradePoint', 'passed', 'createdAt', 'updatedAt']) &&
+          isValidMark(incoming());
+        allow update: if isOwner(userId) && isValidId(markId) &&
+          isValidMark(incoming()) &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['examId', 'examTitle', 'studentId', 'studentCode', 'studentName', 'departmentCode', 'subjectCode', 'marksObtained', 'maxMarks', 'grade', 'gradePoint', 'passed', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(markId);
+      }
+
+      match /notifications/{notificationId} {
+        allow get: if isOwner(userId) && isValidId(notificationId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(notificationId) &&
+          incoming().keys().hasAll(['title', 'message', 'category', 'unread', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['title', 'message', 'category', 'unread', 'createdAt', 'updatedAt']) &&
+          isValidNotification(incoming());
+        allow update: if isOwner(userId) && isValidId(notificationId) &&
+          isValidNotification(incoming()) &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'message', 'category', 'unread', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(notificationId);
+      }
+
+      match /activity_logs/{logId} {
+        allow get: if isOwner(userId) && isValidId(logId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(logId) &&
+          incoming().keys().hasAll(['action', 'entityType', 'entityName', 'actorName', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['action', 'entityType', 'entityName', 'actorName', 'details', 'createdAt', 'updatedAt']) &&
+          isValidActivityLog(incoming());
+        allow update: if isOwner(userId) && isValidId(logId) &&
+          isValidActivityLog(incoming()) &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['action', 'entityType', 'entityName', 'actorName', 'details', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(logId);
+      }
+    }
+  }
+}
