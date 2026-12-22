@@ -1,6 +1,9 @@
 package com.example.ui.screens
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.widget.Toast
+import java.util.Locale
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -55,7 +58,11 @@ fun ReportsScreen(
             putExtra(Intent.EXTRA_SUBJECT, title)
             putExtra(Intent.EXTRA_TEXT, csv)
         }
-        context.startActivity(Intent.createChooser(intent, "Share $title"))
+        try {
+            context.startActivity(Intent.createChooser(intent, "Share $title"))
+        } catch (_: ActivityNotFoundException) {
+            Toast.makeText(context, "No app available to share CSV files.", Toast.LENGTH_SHORT).show()
+        }
     }
 
     val passCount = state.marks.count { it.passed }
@@ -94,7 +101,7 @@ fun ReportsScreen(
             ReportExportCard(
                 icon = Icons.Rounded.Assessment,
                 title = "Academic Marks & Grades Report",
-                summary = "${state.marks.size} mark entries • $passRate% pass rate • Avg GPA ${String.format("%.2f", state.metrics.avgGpa)}",
+                summary = "${state.marks.size} mark entries • $passRate% pass rate • Avg GPA ${String.format(Locale.US, "%.2f", state.metrics.avgGpa)}",
                 badge = "$passRate% Pass",
                 buttonTag = "export_academic_report",
                 onExport = { share("CampusSMS_Academic_Report.csv", academicCsv()) }

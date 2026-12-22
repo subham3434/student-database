@@ -84,6 +84,7 @@ import com.example.ui.theme.StatusSuccess
 import com.example.ui.theme.StatusSuccessBg
 import com.example.ui.theme.StatusWarning
 import com.example.ui.theme.StatusWarningBg
+import java.util.Locale
 
 @Composable
 fun DashboardScreen(
@@ -323,7 +324,7 @@ fun DashboardScreen(
                     KpiStatCard(
                         title = "Avg Attendance",
                         value = "${m.avgAttendancePct.toInt()}%",
-                        subtitle = String.format("Avg GPA %.2f", m.avgGpa),
+                        subtitle = String.format(Locale.US, "Avg GPA %.2f", m.avgGpa),
                         icon = Icons.Rounded.FactCheck,
                         accent = StatusWarning,
                         accentBg = StatusWarningBg,

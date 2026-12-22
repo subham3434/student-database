@@ -401,7 +401,9 @@ class CampusRepository(
         val batch = db.batch()
         val col = userDoc(uid).collection("attendance")
         records.forEach { r ->
-            val docId = "${r.studentCode}_${r.subjectCode}_${r.date}".replace(Regex("[^a-zA-Z0-9_\\-]"), "_").take(120)
+            val trimmedDate = r.date.trim()
+            require(trimmedDate.length >= 4) { "Enter a valid attendance date (YYYY-MM-DD)." }
+            val docId = "${r.studentCode}_${r.subjectCode}_$trimmedDate".replace(Regex("[^a-zA-Z0-9_\\-]"), "_").take(120)
             val ref = col.document(docId)
             val payload = linkedMapOf<String, Any>(
                 "studentId" to r.studentId.ifBlank { r.studentCode }.take(128),
@@ -409,8 +411,8 @@ class CampusRepository(
                 "studentName" to r.studentName.take(120),
                 "departmentCode" to r.departmentCode.take(20),
                 "subjectCode" to r.subjectCode.take(24),
-                "date" to r.date.take(20),
-                "monthKey" to r.date.take(7).ifBlank { "2026-12" },
+                "date" to trimmedDate.take(20),
+                "monthKey" to trimmedDate.take(7).ifBlank { "2026-12" },
                 "status" to r.parsedStatus.name,
                 "remarks" to r.remarks.take(300),
                 "markedBy" to actorName.ifBlank { "Administrator" }.take(120),

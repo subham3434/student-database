@@ -40,6 +40,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -325,25 +326,36 @@ private fun DepartmentDialog(initial: Department?, onSave: (Department) -> Unit,
     var cap by remember { mutableStateOf((initial?.studentCapacity ?: 120L).toString()) }
     var year by remember { mutableStateOf((initial?.establishedYear ?: 1998L).toString()) }
     var desc by remember { mutableStateOf(initial?.description ?: "") }
+    var validationError by remember { mutableStateOf<String?>(null) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(if (initial == null) "Add Department" else "Edit Department") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(code, { code = it.uppercase() }, label = { Text("Code (e.g. IT)") }, singleLine = true)
-                OutlinedTextField(name, { name = it }, label = { Text("Department Name") }, singleLine = true)
-                OutlinedTextField(hod, { hod = it }, label = { Text("Head of Department") }, singleLine = true)
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(code, { code = it.uppercase(); validationError = null }, label = { Text("Code (e.g. IT)") }, singleLine = true)
+                OutlinedTextField(name, { name = it; validationError = null }, label = { Text("Department Name") }, singleLine = true)
+                OutlinedTextField(hod, { hod = it; validationError = null }, label = { Text("Head of Department") }, singleLine = true)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(cap, { cap = it.filter(Char::isDigit) }, label = { Text("Capacity") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.weight(1f))
-                    OutlinedTextField(year, { year = it.filter(Char::isDigit) }, label = { Text("Est. Year") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.weight(1f))
+                    OutlinedTextField(cap, { cap = it.filter(Char::isDigit); validationError = null }, label = { Text("Capacity") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.weight(1f))
+                    OutlinedTextField(year, { year = it.filter(Char::isDigit); validationError = null }, label = { Text("Est. Year") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.weight(1f))
                 }
                 OutlinedTextField(desc, { desc = it }, label = { Text("Description") }, maxLines = 2)
+                validationError?.let {
+                    Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                }
             }
         },
         confirmButton = {
             Button(onClick = {
-                if (code.isNotBlank() && name.isNotBlank() && hod.isNotBlank()) {
-                    onSave(Department(code = code, name = name, hodName = hod, description = desc, studentCapacity = cap.toLongOrNull() ?: 120L, establishedYear = year.toLongOrNull() ?: 1998L))
+                val capVal = cap.toLongOrNull()
+                val yearVal = year.toLongOrNull()
+                when {
+                    code.isBlank() -> validationError = "Department code is required."
+                    name.isBlank() -> validationError = "Department name is required."
+                    hod.isBlank() -> validationError = "Head of Department is required."
+                    capVal == null || capVal !in 1L..10000L -> validationError = "Capacity must be between 1 and 10000."
+                    yearVal == null || yearVal !in 1900L..2100L -> validationError = "Enter a valid year (1900–2100)."
+                    else -> onSave(Department(code = code.trim(), name = name.trim(), hodName = hod.trim(), description = desc.trim(), studentCapacity = capVal, establishedYear = yearVal))
                 }
             }) { Text("Save") }
         },
@@ -359,25 +371,38 @@ private fun CourseDialog(initial: Course?, onSave: (Course) -> Unit, onDismiss: 
     var yrs by remember { mutableStateOf((initial?.durationYears ?: 4L).toString()) }
     var sems by remember { mutableStateOf((initial?.totalSemesters ?: 8L).toString()) }
     var creds by remember { mutableStateOf((initial?.credits ?: 160L).toString()) }
+    var validationError by remember { mutableStateOf<String?>(null) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(if (initial == null) "Add Course" else "Edit Course") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(code, { code = it.uppercase() }, label = { Text("Course Code") }, singleLine = true)
-                OutlinedTextField(name, { name = it }, label = { Text("Course Name") }, singleLine = true)
-                OutlinedTextField(dept, { dept = it.uppercase() }, label = { Text("Department Code") }, singleLine = true)
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(code, { code = it.uppercase(); validationError = null }, label = { Text("Course Code") }, singleLine = true)
+                OutlinedTextField(name, { name = it; validationError = null }, label = { Text("Course Name") }, singleLine = true)
+                OutlinedTextField(dept, { dept = it.uppercase(); validationError = null }, label = { Text("Department Code") }, singleLine = true)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(yrs, { yrs = it.filter(Char::isDigit) }, label = { Text("Years") }, singleLine = true, modifier = Modifier.weight(1f))
-                    OutlinedTextField(sems, { sems = it.filter(Char::isDigit) }, label = { Text("Sems") }, singleLine = true, modifier = Modifier.weight(1f))
-                    OutlinedTextField(creds, { creds = it.filter(Char::isDigit) }, label = { Text("Credits") }, singleLine = true, modifier = Modifier.weight(1f))
+                    OutlinedTextField(yrs, { yrs = it.filter(Char::isDigit); validationError = null }, label = { Text("Years") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.weight(1f))
+                    OutlinedTextField(sems, { sems = it.filter(Char::isDigit); validationError = null }, label = { Text("Sems") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.weight(1f))
+                    OutlinedTextField(creds, { creds = it.filter(Char::isDigit); validationError = null }, label = { Text("Credits") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.weight(1f))
+                }
+                validationError?.let {
+                    Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
                 }
             }
         },
         confirmButton = {
             Button(onClick = {
-                if (code.isNotBlank() && name.isNotBlank()) {
-                    onSave(Course(code = code, name = name, departmentCode = dept, durationYears = yrs.toLongOrNull() ?: 4L, totalSemesters = sems.toLongOrNull() ?: 8L, credits = creds.toLongOrNull() ?: 160L))
+                val yrsVal = yrs.toLongOrNull()
+                val semsVal = sems.toLongOrNull()
+                val credsVal = creds.toLongOrNull()
+                when {
+                    code.isBlank() -> validationError = "Course code is required."
+                    name.isBlank() -> validationError = "Course name is required."
+                    dept.isBlank() -> validationError = "Department code is required."
+                    yrsVal == null || yrsVal !in 1L..8L -> validationError = "Years must be between 1 and 8."
+                    semsVal == null || semsVal !in 1L..16L -> validationError = "Semesters must be between 1 and 16."
+                    credsVal == null || credsVal !in 0L..400L -> validationError = "Credits must be between 0 and 400."
+                    else -> onSave(Course(code = code.trim(), name = name.trim(), departmentCode = dept.trim(), durationYears = yrsVal, totalSemesters = semsVal, credits = credsVal))
                 }
             }) { Text("Save") }
         },
@@ -394,20 +419,21 @@ private fun SubjectDialog(initial: Subject?, onSave: (Subject) -> Unit, onDismis
     var sem by remember { mutableStateOf((initial?.semester ?: 5L).toString()) }
     var credits by remember { mutableStateOf((initial?.credits ?: 4L).toString()) }
     var type by remember { mutableStateOf(initial?.parsedType ?: SubjectType.CORE) }
+    var validationError by remember { mutableStateOf<String?>(null) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(if (initial == null) "Add Subject" else "Edit Subject") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(code, { code = it.uppercase() }, label = { Text("Subject Code") }, singleLine = true)
-                OutlinedTextField(name, { name = it }, label = { Text("Subject Name") }, singleLine = true)
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(code, { code = it.uppercase(); validationError = null }, label = { Text("Subject Code") }, singleLine = true)
+                OutlinedTextField(name, { name = it; validationError = null }, label = { Text("Subject Name") }, singleLine = true)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(dept, { dept = it.uppercase() }, label = { Text("Dept") }, singleLine = true, modifier = Modifier.weight(1f))
-                    OutlinedTextField(course, { course = it.uppercase() }, label = { Text("Course") }, singleLine = true, modifier = Modifier.weight(1f))
+                    OutlinedTextField(dept, { dept = it.uppercase(); validationError = null }, label = { Text("Dept") }, singleLine = true, modifier = Modifier.weight(1f))
+                    OutlinedTextField(course, { course = it.uppercase(); validationError = null }, label = { Text("Course") }, singleLine = true, modifier = Modifier.weight(1f))
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(sem, { sem = it.filter(Char::isDigit) }, label = { Text("Sem") }, singleLine = true, modifier = Modifier.weight(1f))
-                    OutlinedTextField(credits, { credits = it.filter(Char::isDigit) }, label = { Text("Credits") }, singleLine = true, modifier = Modifier.weight(1f))
+                    OutlinedTextField(sem, { sem = it.filter(Char::isDigit); validationError = null }, label = { Text("Sem") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.weight(1f))
+                    OutlinedTextField(credits, { credits = it.filter(Char::isDigit); validationError = null }, label = { Text("Credits") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.weight(1f))
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     SubjectType.entries.forEach { t ->
@@ -416,12 +442,23 @@ private fun SubjectDialog(initial: Subject?, onSave: (Subject) -> Unit, onDismis
                         }
                     }
                 }
+                validationError?.let {
+                    Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                }
             }
         },
         confirmButton = {
             Button(onClick = {
-                if (code.isNotBlank() && name.isNotBlank()) {
-                    onSave(Subject(code = code, name = name, departmentCode = dept, courseCode = course, semester = sem.toLongOrNull() ?: 5L, credits = credits.toLongOrNull() ?: 4L, subjectType = type.name))
+                val semVal = sem.toLongOrNull()
+                val credsVal = credits.toLongOrNull()
+                when {
+                    code.isBlank() -> validationError = "Subject code is required."
+                    name.isBlank() -> validationError = "Subject name is required."
+                    dept.isBlank() -> validationError = "Department code is required."
+                    course.isBlank() -> validationError = "Course code is required."
+                    semVal == null || semVal !in 1L..16L -> validationError = "Semester must be between 1 and 16."
+                    credsVal == null || credsVal !in 1L..20L -> validationError = "Credits must be between 1 and 20."
+                    else -> onSave(Subject(code = code.trim(), name = name.trim(), departmentCode = dept.trim(), courseCode = course.trim(), semester = semVal, credits = credsVal, subjectType = type.name))
                 }
             }) { Text("Save") }
         },
@@ -439,20 +476,21 @@ private fun ExamDialog(initial: Examination?, onSave: (Examination) -> Unit, onD
     var passMarks by remember { mutableStateOf((initial?.passMarks ?: 40L).toString()) }
     var type by remember { mutableStateOf(initial?.parsedType ?: ExamType.MID_SEM) }
     var status by remember { mutableStateOf(initial?.parsedStatus ?: ExamStatus.UPCOMING) }
+    var validationError by remember { mutableStateOf<String?>(null) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(if (initial == null) "Schedule Examination" else "Edit Examination") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(title, { title = it }, label = { Text("Exam Title") }, singleLine = true)
+                OutlinedTextField(title, { title = it; validationError = null }, label = { Text("Exam Title") }, singleLine = true)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(subject, { subject = it.uppercase() }, label = { Text("Subject") }, singleLine = true, modifier = Modifier.weight(1f))
-                    OutlinedTextField(dept, { dept = it.uppercase() }, label = { Text("Dept") }, singleLine = true, modifier = Modifier.weight(1f))
+                    OutlinedTextField(subject, { subject = it.uppercase(); validationError = null }, label = { Text("Subject") }, singleLine = true, modifier = Modifier.weight(1f))
+                    OutlinedTextField(dept, { dept = it.uppercase(); validationError = null }, label = { Text("Dept") }, singleLine = true, modifier = Modifier.weight(1f))
                 }
-                OutlinedTextField(date, { date = it }, label = { Text("Exam Date (YYYY-MM-DD)") }, singleLine = true)
+                OutlinedTextField(date, { date = it; validationError = null }, label = { Text("Exam Date (YYYY-MM-DD)") }, singleLine = true)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(maxMarks, { maxMarks = it.filter(Char::isDigit) }, label = { Text("Max Marks") }, singleLine = true, modifier = Modifier.weight(1f))
-                    OutlinedTextField(passMarks, { passMarks = it.filter(Char::isDigit) }, label = { Text("Pass Marks") }, singleLine = true, modifier = Modifier.weight(1f))
+                    OutlinedTextField(maxMarks, { maxMarks = it.filter(Char::isDigit); validationError = null }, label = { Text("Max Marks") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.weight(1f))
+                    OutlinedTextField(passMarks, { passMarks = it.filter(Char::isDigit); validationError = null }, label = { Text("Pass Marks") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.weight(1f))
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     ExamType.entries.forEach { t ->
@@ -468,14 +506,23 @@ private fun ExamDialog(initial: Examination?, onSave: (Examination) -> Unit, onD
                         }
                     }
                 }
+                validationError?.let {
+                    Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                }
             }
         },
         confirmButton = {
             Button(onClick = {
-                val mx = maxMarks.toLongOrNull() ?: 100L
-                val ps = (passMarks.toLongOrNull() ?: 40L).coerceAtMost(mx)
-                if (title.isNotBlank()) {
-                    onSave(Examination(title = title, courseCode = "BTECH-$dept", departmentCode = dept, semester = 5L, subjectCode = subject, examDate = date, maxMarks = mx, passMarks = ps, examType = type.name, status = status.name))
+                val mx = maxMarks.toLongOrNull()
+                val ps = passMarks.toLongOrNull()
+                when {
+                    title.isBlank() -> validationError = "Examination title is required."
+                    subject.isBlank() -> validationError = "Subject code is required."
+                    dept.isBlank() -> validationError = "Department code is required."
+                    date.trim().length < 4 -> validationError = "Enter a valid exam date (YYYY-MM-DD)."
+                    mx == null || mx !in 1L..1000L -> validationError = "Max marks must be between 1 and 1000."
+                    ps == null || ps !in 0L..mx -> validationError = "Pass marks must be between 0 and $mx."
+                    else -> onSave(Examination(title = title.trim(), courseCode = "BTECH-${dept.trim()}", departmentCode = dept.trim(), semester = 5L, subjectCode = subject.trim(), examDate = date.trim(), maxMarks = mx, passMarks = ps, examType = type.name, status = status.name))
                 }
             }) { Text("Save") }
         },
@@ -491,13 +538,19 @@ private fun MarkEntryDialog(
 ) {
     val exams = state.examinations
     val students = state.students
-    var examIdx by remember { mutableStateOf(0) }
-    var stuIdx by remember { mutableStateOf(0) }
+    var examIdx by remember { mutableIntStateOf(0) }
+    var stuIdx by remember { mutableIntStateOf(0) }
     var marksText by remember { mutableStateOf("85") }
-    val selectedExam = exams.getOrNull(examIdx)
-    val selectedStu = students.getOrNull(stuIdx)
+    var validationError by remember { mutableStateOf<String?>(null) }
+    val safeExamIdx = if (exams.isEmpty()) 0 else examIdx.coerceIn(0, exams.lastIndex)
+    val safeStuIdx = if (students.isEmpty()) 0 else stuIdx.coerceIn(0, students.lastIndex)
+    val selectedExam = exams.getOrNull(safeExamIdx)
+    val selectedStu = students.getOrNull(safeStuIdx)
     val preview = selectedExam?.let {
-        AcademicCalculator.computeGrade(marksText.toDoubleOrNull() ?: 0.0, it.maxMarks, it.passMarks)
+        val parsed = marksText.toDoubleOrNull()
+        if (parsed != null && parsed in 0.0..it.maxMarks.toDouble()) {
+            AcademicCalculator.computeGrade(parsed, it.maxMarks, it.passMarks)
+        } else null
     }
 
     AlertDialog(
@@ -507,20 +560,20 @@ private fun MarkEntryDialog(
             if (exams.isEmpty() || students.isEmpty()) {
                 Text("Add at least one examination and one student first.")
             } else {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("Examination: ${selectedExam?.title}", style = MaterialTheme.typography.labelLarge)
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        OutlinedButton(onClick = { examIdx = (examIdx - 1 + exams.size) % exams.size }) { Text("Prev Exam") }
-                        OutlinedButton(onClick = { examIdx = (examIdx + 1) % exams.size }) { Text("Next Exam") }
+                        OutlinedButton(onClick = { examIdx = (safeExamIdx - 1 + exams.size) % exams.size; validationError = null }) { Text("Prev Exam") }
+                        OutlinedButton(onClick = { examIdx = (safeExamIdx + 1) % exams.size; validationError = null }) { Text("Next Exam") }
                     }
                     Text("Student: ${selectedStu?.fullName} (${selectedStu?.studentCode})", style = MaterialTheme.typography.labelLarge)
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        OutlinedButton(onClick = { stuIdx = (stuIdx - 1 + students.size) % students.size }) { Text("Prev Student") }
-                        OutlinedButton(onClick = { stuIdx = (stuIdx + 1) % students.size }) { Text("Next Student") }
+                        OutlinedButton(onClick = { stuIdx = (safeStuIdx - 1 + students.size) % students.size; validationError = null }) { Text("Prev Student") }
+                        OutlinedButton(onClick = { stuIdx = (safeStuIdx + 1) % students.size; validationError = null }) { Text("Next Student") }
                     }
                     OutlinedTextField(
                         value = marksText,
-                        onValueChange = { marksText = it },
+                        onValueChange = { marksText = it; validationError = null },
                         label = { Text("Marks Obtained (Max ${selectedExam?.maxMarks ?: 100})") },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         singleLine = true
@@ -531,6 +584,9 @@ private fun MarkEntryDialog(
                             Text("GP ${preview.gradePoint} • ${if (preview.passed) "PASS" else "FAIL"}", style = MaterialTheme.typography.labelMedium)
                         }
                     }
+                    validationError?.let {
+                        Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                    }
                 }
             }
         },
@@ -540,7 +596,11 @@ private fun MarkEntryDialog(
                 onClick = {
                     val ex = selectedExam ?: return@Button
                     val st = selectedStu ?: return@Button
-                    val score = marksText.toDoubleOrNull()?.coerceIn(0.0, ex.maxMarks.toDouble()) ?: return@Button
+                    val score = marksText.toDoubleOrNull()
+                    if (score == null || score !in 0.0..ex.maxMarks.toDouble()) {
+                        validationError = "Enter marks between 0 and ${ex.maxMarks}."
+                        return@Button
+                    }
                     val g = AcademicCalculator.computeGrade(score, ex.maxMarks, ex.passMarks)
                     onSave(
                         MarkRecord(

@@ -206,15 +206,23 @@ private fun FacultyFormDialog(initial: Faculty?, onSave: (Faculty) -> Unit, onDi
     var subjects by remember { mutableStateOf(initial?.assignedSubjects ?: "") }
     var qual by remember { mutableStateOf(initial?.qualification ?: "Ph.D.") }
     var status by remember { mutableStateOf(initial?.parsedStatus ?: FacultyStatus.ACTIVE) }
+    var validationError by remember { mutableStateOf<String?>(null) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(if (initial == null) "Add Faculty Member" else "Edit / Assign Faculty") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(code, { code = it.uppercase() }, label = { Text("Faculty ID *") }, singleLine = true)
-                OutlinedTextField(name, { name = it }, label = { Text("Full Name *") }, singleLine = true)
-                OutlinedTextField(email, { email = it }, label = { Text("Email *") }, singleLine = true)
+                if (validationError != null) {
+                    Text(
+                        text = validationError.orEmpty(),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+                OutlinedTextField(code, { code = it.uppercase(); validationError = null }, label = { Text("Faculty ID *") }, singleLine = true)
+                OutlinedTextField(name, { name = it; validationError = null }, label = { Text("Full Name *") }, singleLine = true)
+                OutlinedTextField(email, { email = it; validationError = null }, label = { Text("Email *") }, singleLine = true)
                 OutlinedTextField(phone, { phone = it }, label = { Text("Phone") }, singleLine = true)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(desig, { desig = it }, label = { Text("Designation") }, singleLine = true, modifier = Modifier.weight(1f))
@@ -234,8 +242,10 @@ private fun FacultyFormDialog(initial: Faculty?, onSave: (Faculty) -> Unit, onDi
         },
         confirmButton = {
             Button(onClick = {
-                if (code.isNotBlank() && name.isNotBlank() && email.isNotBlank()) {
-                    onSave(Faculty(facultyCode = code, fullName = name, email = email, phone = phone, designation = desig, departmentCode = dept, specialization = spec, assignedSubjects = subjects, qualification = qual, joiningDate = initial?.joiningDate ?: "2020-07-01", status = status.name))
+                when {
+                    code.isBlank() || name.isBlank() -> validationError = "Faculty ID and Full Name are required."
+                    !com.example.data.AcademicCalculator.isValidEmail(email) -> validationError = "Enter a valid email address."
+                    else -> onSave(Faculty(facultyCode = code, fullName = name, email = email, phone = phone, designation = desig, departmentCode = dept, specialization = spec, assignedSubjects = subjects, qualification = qual, joiningDate = initial?.joiningDate ?: "2020-07-01", status = status.name))
                 }
             }) { Text("Save") }
         },

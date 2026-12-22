@@ -19,6 +19,7 @@ import com.example.data.UserProfile
 import com.example.data.WorkspaceMode
 import com.example.data.userFriendlyFirestoreMessage
 import com.google.firebase.firestore.FirebaseFirestoreException
+import java.util.Locale
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -372,7 +373,7 @@ class CampusViewModel(
                 listOf(
                     s.studentCode, s.fullName, s.email, s.phone, s.departmentCode,
                     s.courseCode, s.academicYear, s.semester.toString(),
-                    s.registrationNumber, s.enrollmentDate, s.status, String.format("%.2f", s.gpa)
+                    s.registrationNumber, s.enrollmentDate, s.status, String.format(Locale.US, "%.2f", s.gpa)
                 ).joinToString(",") { csvEscape(it) }
             )
         }

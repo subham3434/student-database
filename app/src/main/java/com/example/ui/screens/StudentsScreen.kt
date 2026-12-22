@@ -1,6 +1,9 @@
 package com.example.ui.screens
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.widget.Toast
+import java.util.Locale
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
@@ -165,7 +168,11 @@ fun StudentsScreen(
             putExtra(Intent.EXTRA_SUBJECT, "CampusSMS_Students_Export.csv")
             putExtra(Intent.EXTRA_TEXT, csv)
         }
-        context.startActivity(Intent.createChooser(intent, "Export Student Records CSV"))
+        try {
+            context.startActivity(Intent.createChooser(intent, "Export Student Records CSV"))
+        } catch (_: ActivityNotFoundException) {
+            Toast.makeText(context, "No app available to export CSV files.", Toast.LENGTH_SHORT).show()
+        }
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
@@ -368,7 +375,7 @@ fun StudentsScreen(
                                     ) {
                                         StatusPill(student.parsedStatus.label, student.status)
                                         Text(
-                                            text = String.format("GPA %.2f", student.gpa),
+                                            text = String.format(Locale.US, "GPA %.2f", student.gpa),
                                             style = MaterialTheme.typography.labelSmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
@@ -530,8 +537,11 @@ private fun StudentDetailDialog(
                     }
                 }
                 Spacer(Modifier.height(12.dp))
-                HorizontalPager(state = pagerState, modifier = Modifier.height(210.dp)) { p ->
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                HorizontalPager(state = pagerState, modifier = Modifier.height(240.dp)) { p ->
+                    Column(
+                        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
                         if (p == 0) {
                             DetailRow("Department", student.departmentCode)
                             DetailRow("Course", student.courseCode)
@@ -539,7 +549,7 @@ private fun StudentDetailDialog(
                             DetailRow("Semester", "Semester ${student.semester}")
                             DetailRow("Reg. Number", student.registrationNumber)
                             DetailRow("Enrollment Date", student.enrollmentDate)
-                            DetailRow("CGPA", String.format("%.2f / 10.0", student.gpa))
+                            DetailRow("CGPA", String.format(Locale.US, "%.2f / 10.0", student.gpa))
                         } else {
                             DetailRow("Email", student.email)
                             DetailRow("Phone", student.phone)
@@ -600,7 +610,7 @@ private fun StudentFormDialog(
     var dob by remember { mutableStateOf(initial?.dateOfBirth ?: "2003-05-14") }
     var gender by remember { mutableStateOf(initial?.gender ?: "Male") }
     var address by remember { mutableStateOf(initial?.address ?: "Haldia, West Bengal") }
-    var gpaText by remember { mutableStateOf(String.format("%.2f", initial?.gpa ?: 8.0)) }
+    var gpaText by remember { mutableStateOf(String.format(Locale.US, "%.2f", initial?.gpa ?: 8.0)) }
     var status by remember { mutableStateOf(initial?.parsedStatus ?: StudentStatus.ACTIVE) }
     var validationError by remember { mutableStateOf<String?>(null) }
 
@@ -648,7 +658,20 @@ private fun StudentFormDialog(
                 OutlinedTextField(address, { address = it }, label = { Text("Address") }, maxLines = 2, modifier = Modifier.fillMaxWidth())
                 Text("Status", style = MaterialTheme.typography.labelLarge)
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    StudentStatus.entries.take(3).forEach { st ->
+                    StudentStatus.entries.take(2).forEach { st ->
+                        val active = status == st
+                        OutlinedButton(
+                            onClick = { status = st },
+                            border = BorderStroke(1.dp, if (active) BlueSecondary else MaterialTheme.colorScheme.outline),
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text(st.label, style = MaterialTheme.typography.labelSmall, color = if (active) BlueSecondary else MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    StudentStatus.entries.drop(2).forEach { st ->
                         val active = status == st
                         OutlinedButton(
                             onClick = { status = st },

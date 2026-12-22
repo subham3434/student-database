@@ -44,6 +44,7 @@ import com.example.ui.theme.NavyPrimary
 import com.example.ui.theme.StatusDanger
 import com.example.ui.theme.StatusSuccess
 import com.example.ui.theme.StatusWarning
+import java.util.Locale
 
 private val ChartPalette = listOf(
     NavyPrimary,
@@ -335,7 +336,7 @@ fun AcademicPerformanceChart(
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text(dept, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
                     Text(
-                        text = String.format("%.2f / 10", avgGpa),
+                        text = String.format(Locale.US, "%.2f / 10", avgGpa),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
